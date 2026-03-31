@@ -7,7 +7,6 @@ import numpy as np
 from dotenv import load_dotenv
 from PIL import Image
 from pypdf import PdfReader
-from rapidocr_onnxruntime import RapidOCR
 
 # ---------------------------
 # Load Environment Variables 
@@ -31,7 +30,15 @@ if not GROQ_API_KEY:
 # creates a Groq client object using the API key. This client is used to send prompts to the model and receive AI-generated responses."""
 
 client = Groq(api_key=GROQ_API_KEY)
-ocr_engine = RapidOCR()
+
+
+@st.cache_resource
+def get_ocr_engine():
+    try:
+        from rapidocr_onnxruntime import RapidOCR
+        return RapidOCR()
+    except Exception:
+        return None
 
 
 # Streamlit Page Config 
@@ -140,9 +147,13 @@ def extract_text_from_pdf(uploaded_file):
 
 def extract_text_from_image(uploaded_file):
     try:
+        engine = get_ocr_engine()
+        if engine is None:
+            return ""
+
         image = Image.open(uploaded_file).convert("RGB")
         img_array = np.array(image)
-        result, _ = ocr_engine(img_array)
+        result, _ = engine(img_array)
 
         if not result:
             return ""
